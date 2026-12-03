@@ -94,7 +94,8 @@
   let timeBase = 0;
   let runningSince = 0;
   const elapsedNow = () => timeBase + (runningSince ? Date.now() - runningSince : 0);
-  function startClock() { if (game && game.status === 'playing' && !runningSince && !document.hidden) runningSince = Date.now(); }
+  const onToday = () => $('readyModal').classList.contains('show');
+  function startClock() { if (game && game.status === 'playing' && !runningSince && !document.hidden && !onToday()) runningSince = Date.now(); }
   function pauseClock() { if (runningSince) { timeBase += Date.now() - runningSince; runningSince = 0; } }
   const fmtTime = (sec) => `${Math.floor(sec / 60)}:${pad(sec % 60)}`;
   function renderClock() {
@@ -263,13 +264,12 @@
 
   function renderHeader() {
     if (weeklyMode) {
-      $('dateLabel').textContent = `Drop #${activeWeek + 1} · Week of ${weekDateStr(activeWeek)}`;
+      $('dateLabel').textContent = `Drop #${activeWeek + 1}`;
       $('cardLabel').textContent = `Word ${weekIdx + 1} of ${WEEK_WORDS}`;
       return;
     }
-    const d = dateForDay(activeDay).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     const today = activeDay === dayNumber();
-    $('dateLabel').textContent = `Puzzle #${activeDay + 1} · ${d} · ${today ? 'Today' : 'Archive'}`;
+    $('dateLabel').textContent = `#${activeDay + 1}${today ? '' : ' · Archive'}`;
     $('cardLabel').textContent = today ? 'Today\'s word' : `Word #${activeDay + 1}`;
   }
 
@@ -1321,36 +1321,95 @@
       else placeMarble();
     });
     if (game.status !== 'playing') setTimeout(showEnd, 700);
-    else if ($('rulesModal').classList.contains('show')) readyPending = true;
     else showReady();
   }
 
-  // Ready card (as in Cascade): the board waits, blurred, until the player says go.
+  /* ---------------- Today page ----------------
+     The front page: today's word, the streak, the last five days and the other
+     games. The board waits behind it and the clock starts from Play. */
   let readyPending = false;
+  const ICON_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+  const ICON_FLAME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5.5 1 1 1.5 2 1.5 3 1-1.5 1.5-4.5 1.5-7.5z"/></svg>';
+  // A day's state from its save: replay the taps to see where it ended up.
+  function dayResult(day, save) {
+    const ent = entryForDay(day);
+    if (!save || save.entry !== ent || !save.picks || !save.picks.length) return { started: false };
+    try {
+      const g = E.replay(E.parse(ent), save.picks);
+      return { started: true, status: g.status, lost: g.lost };
+    } catch (e) { return { started: true, status: 'playing', lost: 0 }; }
+  }
+  function renderDays() {
+    const today = dayNumber();
+    const saves = readJSON(SAVE_KEY, {});
+    const cells = [];
+    for (let day = today; day > today - 5; day--) {
+      if (day < 0) { cells.push('<span class="day none" aria-hidden="true"></span>'); continue; }
+      const r = dayResult(day, saves[day]);
+      const name = day === today ? 'Today' : dateForDay(day).toLocaleDateString(undefined, { weekday: 'short' });
+      let cls = 'day', dot = '', txt;
+      if (r.status === 'won') { dot = ICON_CHECK; txt = r.lost ? `+${r.lost}` : 'Clean'; if (day === today) cls += ' today won'; }
+      else if (r.status === 'lost') { cls += day === today ? ' today' : ' miss'; dot = ICON_X; txt = 'Lost'; }
+      else if (day === today) { cls += ' today'; txt = r.started ? 'Resume' : 'Play'; }
+      else if (r.started) { cls += ' miss'; txt = 'Open'; }
+      else { cls += ' miss'; dot = ICON_X; txt = 'Miss'; }
+      cells.push(`<button class="${cls}" type="button" data-day="${day}" aria-label="${name}: ${txt}"><span class="dl">${name}</span><span class="dd">${dot}</span><span class="dt">${txt}</span></button>`);
+    }
+    $('tdDays').innerHTML = cells.join('');
+  }
+  $('tdDays').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-day]');
+    if (!b) return;
+    const day = Number(b.dataset.day);
+    if (day === activeDay && !weeklyMode) $('readyStart').click();
+    else { $('readyModal').classList.remove('show'); loadDay(day); }
+  });
+
   function showReady() {
     readyPending = false;
     const today = activeDay === dayNumber();
     const s = loadStats();
-    const resuming = game.picks.length > 0 || timeBase > 0;
+    const over = game.status !== 'playing';
+    const resuming = !over && (game.picks.length > 0 || timeBase > 0);
+    const left = E.MARBLES - game.lost;
+    $('readyChip').textContent = `#${activeDay + 1} · ${dateForDay(activeDay).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`;
     $('readyTitle').textContent = today ? 'Today\'s word' : `Word #${activeDay + 1}`;
-    $('readySub').textContent = `Puzzle #${activeDay + 1} · ${E.MARBLES} marbles · ${E.ROWS} shelves`;
-    $('rdPlayed').textContent = s.played;
-    $('rdStreak').textContent = s.currentStreak;
-    $('rdMax').textContent = s.maxStreak;
-    $('readyText').textContent = resuming
-      ? `You're on shelf ${game.row + 1} with ${E.MARBLES - game.lost} marble${E.MARBLES - game.lost === 1 ? '' : 's'} left. The clock picks up where you left off.`
-      : 'Drop the marble through all six shelves. Use as few marbles as you can; the clock starts when you begin.';
-    $('readyStart').textContent = resuming ? 'Resume' : 'Start';
+    $('readySub').textContent = `${E.MARBLES} marbles`;
+    $('readyFacts').innerHTML =
+      `<span><b>${E.ROWS} shelves</b>, one letter on each, never the same column twice.</span>` +
+      '<span>A wrong tile tips the shelf toward the right one.</span>';
+    $('readyText').textContent = over ? 'Done for the day. A new word lands at midnight.'
+      : resuming ? `You're on shelf ${game.row + 1} with ${left} marble${left === 1 ? '' : 's'} left. The clock is paused.`
+        : today ? '' : 'Archive words don\'t count toward your streak.';
+    $('readyStart').textContent = over ? 'See result' : resuming ? 'Resume' : 'Play';
+    const streak = s.lastWonDay >= dayNumber() - 1 ? s.currentStreak : 0;
+    const pill = $('tdStreak');
+    pill.classList.toggle('cold', !streak);
+    pill.innerHTML = `${ICON_FLAME}${streak ? `${streak}-day streak` : 'Start a streak'}`;
+    renderDays();
     renderWeeklyEntries();
     openModal($('readyModal'));
+    $('readyModal').scrollTop = 0;
   }
   $('readyStart').addEventListener('click', () => {
     $('readyModal').classList.remove('show');
+    if (game.status !== 'playing') { showEnd(); return; }
     startClock();
-    if (game.status === 'playing' && game.picks.length === 0 && !marble.classList.contains('on')) {
+    if (game.picks.length === 0 && !marble.classList.contains('on')) {
       setTimeout(() => { void spawnMarble(); }, pace(250));
     }
   });
+  $('backBtn').addEventListener('click', () => {
+    if (busy) return;
+    if (weeklyMode) { leaveWeekly(); return; }
+    pauseClock();
+    saveState();
+    showReady();
+  });
+  // Today's tool buttons stand in for the board's hidden corner buttons.
+  document.querySelectorAll('[data-proxy]').forEach((b) =>
+    b.addEventListener('click', () => $(b.dataset.proxy).click()));
 
   let resizeTimer;
   addEventListener('resize', () => {
