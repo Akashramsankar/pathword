@@ -163,9 +163,7 @@ button.act.hint-lane{border-color:var(--rule); box-shadow:3px 3px 0 var(--shadow
 .winstats, .next-page, .win-more-games{border-top:2px solid var(--rule);}
 .winstats .sdist .gd .gb{background:var(--ink-faint); color:var(--card); border-radius:6px;}
 .winstats .sdist .gd.cur .gb{background:var(--game); color:var(--on-game); border:2px solid var(--k-ink);}
-/* Share preview in the kit's label face (it was the system code font), slightly heavier and tighter so it reads like the labels */
-.share{background:var(--surface-2); border:2px solid var(--rule); border-radius:12px;
-  font-family:var(--font-label); font-weight:500; font-size:.8rem; letter-spacing:.01em; line-height:1.55; overflow-wrap:anywhere;}
+.share{background:var(--surface-2); border:2px solid var(--rule); border-radius:12px;}
 .win-game-link, .game-card, .win .arch-row, .lb-row, .facts .f, .trail span{border:2px solid var(--rule); box-shadow:2px 2px 0 var(--shadow-c);}
 .win-more-games-row{display:flex!important; flex-wrap:wrap; justify-content:center; gap:8px!important;}
 .win-game-link{flex:0 0 auto!important; width:auto!important; height:auto!important; padding:6px 12px!important; border-radius:999px!important;
@@ -276,63 +274,3 @@ button.day:active{transform:translate(2px,2px); box-shadow:none;}
 .ngb-link{color:var(--ink)!important; font-weight:600;}
 .ngb-link svg{color:var(--ink)!important;}
 .ngb-tag{background:var(--game)!important; color:var(--on-game)!important; border:1.5px solid var(--k-ink); font-family:var(--font-label);}
-
-/* ---------- Phones ----------
-   Below ~380px the header rows didn't fit: the game name ran under the Today
-   buttons, the board header pushed ? off-screen and squeezed the puzzle number
-   to a sliver, and the difficulty spilled out of the hero. Names scale with the
-   screen, rows tighten, the hero's meta row wraps, and the board header drops
-   the number (it's on the Today page and in the archive). */
-.brand{min-width:0;}
-.brand-name{min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:clamp(1.2rem, 6.2vw, 1.65rem);}
-.hero-meta{flex-wrap:wrap; row-gap:8px;}
-header h1{white-space:nowrap;}
-@media (max-width:380px){
-  .today-page{padding-left:16px; padding-right:16px; gap:16px;}
-  .today-tools{gap:6px;}
-  .today-tools .k-ib{width:40px; height:40px;}
-  .today-hero{padding:18px 16px;}
-  .hero-body{gap:14px;}
-  header{gap:8px;}
-  header .k-ib{width:40px; height:40px;}
-  header h1{font-size:1.3rem;}
-  header .sub.meta{display:none;}
-  header .k-timer{height:36px; padding:0 10px; font-size:.95rem;}
-}
-@media (max-width:359px){
-  .hero-body{flex-direction:column; align-items:flex-start;}
-  .brand-mark{width:34px; height:34px; font-size:1.2rem;}
-  header h1{font-size:1.18rem;}
-}
-
-/* ---------- Links between the games ----------
-   js/workshop-games.js dresses each link to another game with its icon tile
-   (the same drawing as its app icon) and today's status: a ✓ once solved,
-   otherwise today's puzzle number. */
-.wk-tile{display:block; flex:none; box-sizing:border-box; overflow:hidden; padding:0!important; background:var(--m)!important;
-  border:2px solid var(--k-ink)!important; border-radius:10px;}
-a .wk-tile svg{display:block!important; width:100%!important; height:100%!important; stroke:none!important; fill:none;}
-.wk-st{display:inline-flex; align-items:center; justify-content:center; font-family:var(--font-label); font-weight:700; font-size:.62rem;
-  letter-spacing:.03em; line-height:1; color:var(--ink-muted); white-space:nowrap;}
-.wk-st.done{color:var(--on-game); background:var(--m); border:1.5px solid var(--k-ink); border-radius:999px; padding:2px 7px;
-  font-family:var(--font-display); font-size:.72rem; font-weight:800;}
-
-/* Today page, "More from the workshop": five small cards in the row the letter marks used */
-.more-row{gap:6px;}
-.more-game.wk-card{gap:5px; padding:8px 1px 7px; background:var(--card); border:2px solid var(--rule); border-radius:12px;
-  box-shadow:2px 2px 0 var(--shadow-c); transition:transform .08s ease, box-shadow .08s ease;}
-.more-game.wk-card:active{transform:translate(2px,2px); box-shadow:none;}
-.more-game.wk-card:active .more-mark{transform:none; box-shadow:none;}
-.more-game.wk-card .more-mark{width:min(40px, 100%); height:auto; aspect-ratio:1; border-radius:10px; box-shadow:none;}
-.more-game.wk-card .wk-name{max-width:100%; font-size:clamp(.62rem, 3vw, .76rem); font-weight:800; letter-spacing:-.01em; white-space:nowrap;}
-.more-game.wk-card .wk-st{min-height:18px;}
-
-/* More games sheet */
-.game-card .wk-tile.game-card-mark{border-radius:12px;}
-.game-card-title .wk-st{margin-left:8px; vertical-align:2px;}
-
-/* Win screen */
-.win-game-link.wk-link{gap:7px; padding:5px 12px 5px 5px!important; justify-content:flex-start;}
-.wk-link .wk-mini{width:26px; height:26px; border-radius:8px; border-width:1.5px!important;}
-.wk-link .wk-name{font-weight:800;}
-.wk-link .wk-st.done{padding:1px 6px; font-size:.66rem;}
