@@ -883,6 +883,7 @@
     const day = dayNumber();
     if (activeDay !== day || game.status !== 'won' || lbEntryFor(day)) return;
     writeJSON(LB_ENTRY_KEY, { day, entry: { s: used(), t: Math.round(elapsedNow() / 1000) } });
+    if (window.WorkshopGames) WorkshopGames.record('pathword', { tries: used(), label: gradeFor()[0] });
   }
   function lbEntryFor(day) {
     const e = readJSON(LB_ENTRY_KEY, null);
